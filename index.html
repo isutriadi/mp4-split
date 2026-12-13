@@ -9,9 +9,9 @@
   <link rel="canonical" href="https://mp4cutter.sutriadi.com/">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Alegreya+Sans:wght@500;600;700&display=swap&v=20261213160000" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261213160000">
-  <script type="module" src="assets/js/app.js?v=20261213160000"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Alegreya+Sans:wght@500;600;700&display=swap&v=20261213180000" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261213180000">
+  <script type="module" src="assets/js/app.js?v=20261213180000"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -50,8 +50,15 @@
 
           <div class="preview-wrap">
             <video id="video" playsinline preload="metadata"></video>
+            <div id="crop-layer" class="crop-layer" aria-label="Crop selection"><div id="crop-box" class="crop-box hidden"><span class="crop-handle" aria-label="Resize crop area"></span></div></div>
             <div id="video-placeholder" class="video-placeholder"><span class="placeholder-play">▶</span><span>Video preview</span></div>
           </div>
+          <section class="crop-section" aria-label="Video crop">
+            <div class="section-heading"><div><span class="step-number">02</span><strong>Crop video</strong></div><span class="subtle-label">Drag on the video to select an area</span></div>
+            <div class="crop-toolbar"><button id="crop-toggle" class="button button-secondary" type="button" aria-pressed="false">Enable crop</button><button id="crop-reset" class="button button-secondary" type="button">Reset area</button><span id="crop-info" class="crop-info">No crop area. Enable crop, then drag over the video.</span></div>
+            <div class="crop-templates"><div class="crop-template-save"><input id="crop-template-name" type="text" maxlength="40" placeholder="Template name (e.g. Shorts)" aria-label="Crop template name"><button id="crop-save" class="button button-secondary" type="button" disabled>Save template</button></div><div class="crop-template-load"><select id="crop-template-select" aria-label="Saved crop templates"><option value="">Choose a saved template…</option></select><button id="crop-delete" class="button button-secondary" type="button" disabled>Delete</button></div></div>
+            <p class="crop-note">Templates are stored in this browser. Crop requires Precise cut (video re-encoding).</p>
+          </section>
           <div class="player-controls">
             <button id="play-btn" class="icon-button play-button" type="button" aria-label="Play video">▶</button>
             <button id="stop-btn" class="icon-button" type="button" aria-label="Stop and reset playhead" title="Stop and reset playhead">■</button>
@@ -83,7 +90,7 @@
           </div>
 
           <div class="export-section">
-            <div class="section-heading"><div><span class="step-number">02</span><strong>Export settings</strong></div></div>
+            <div class="section-heading"><div><span class="step-number">03</span><strong>Export settings</strong></div></div>
             <div class="export-options">
               <label class="mode-option"><input type="radio" name="cut-mode" value="accurate" checked><span class="radio-mark"></span><span><strong>Precise cut</strong><small>Re-encode for frame-accurate trimming. Slower, consistent results.</small></span><em>Recommended</em></label>
               <label class="mode-option"><input type="radio" name="cut-mode" value="fast"><span class="radio-mark"></span><span><strong>Fast cut</strong><small>Copy existing streams without re-encoding. Very fast; may snap to a nearby keyframe.</small></span></label>
