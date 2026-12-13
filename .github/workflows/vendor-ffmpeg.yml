@@ -34,8 +34,8 @@ jobs:
           cp /tmp/ffmpeg-package/package/dist/esm/*.js assets/vendor/ffmpeg/esm/
           cp /tmp/core-package/package/dist/esm/ffmpeg-core.js assets/vendor/ffmpeg-core/
           cp /tmp/core-package/package/dist/esm/ffmpeg-core.wasm assets/vendor/ffmpeg-core/
-          cp /tmp/ffmpeg-package/package/LICENSE assets/vendor/ffmpeg/LICENSE
-          cp /tmp/core-package/package/LICENSE assets/vendor/ffmpeg-core/LICENSE
+          if [ -f /tmp/ffmpeg-package/package/LICENSE ]; then cp /tmp/ffmpeg-package/package/LICENSE assets/vendor/ffmpeg/LICENSE; fi
+          if [ -f /tmp/core-package/package/LICENSE ]; then cp /tmp/core-package/package/LICENSE assets/vendor/ffmpeg-core/LICENSE; fi
           test -s assets/vendor/ffmpeg/esm/worker.js
           test -s assets/vendor/ffmpeg/esm/classes.js
           test -s assets/vendor/ffmpeg-core/ffmpeg-core.js
