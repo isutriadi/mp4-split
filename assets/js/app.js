@@ -16,6 +16,15 @@ function translateValue(value, language=currentLanguage) {
   const dictionary = language === "id" ? translations : reverseTranslations;
   const trimmed = value.trim();
   if (dictionary[trimmed]) return value.replace(trimmed,dictionary[trimmed]);
+  if (language === "id") {
+    if (trimmed.startsWith("Template applied: ")) return value.replace(trimmed, "Template diterapkan: " + trimmed.slice(18));
+    if (trimmed.startsWith("Area: ")) return value.replace(trimmed, "Area: " + trimmed.slice(6).replace(" · drag to move, corner to resize.", " · seret untuk memindahkan, sudut untuk mengubah ukuran."));
+    if (trimmed.startsWith("Cropped frame captured as PNG")) return value.replace("Cropped frame captured as PNG", "Frame hasil crop disimpan sebagai PNG");
+    if (trimmed.startsWith("Full frame captured as PNG")) return value.replace("Full frame captured as PNG", "Frame penuh disimpan sebagai PNG");
+    if (trimmed.startsWith("Created clip ")) return value.replace("Created clip ", "Membuat klip ");
+    if (trimmed.startsWith("Creating clip ")) return value.replace("Creating clip ", "Membuat klip ");
+    if (trimmed.startsWith("Clip ")) return value.replace(/^Clip /, "Klip ");
+  }
   return value;
 }
 function translatePage(language=currentLanguage) {
