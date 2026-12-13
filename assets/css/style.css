@@ -13,3 +13,5 @@
 @media(max-width:650px){.player-controls{gap:6px;flex-wrap:wrap;height:auto;min-height:58px;padding:9px 0}.play-scope{order:5;width:100%;margin:3px 0 0}.scope-button{flex:1}.keyboard-hint{display:none}}
 
 footer a{color:var(--accent);text-decoration:none;font-weight:600}footer a:hover{text-decoration:underline}
+
+.build-version{display:inline-block;margin-left:8px;padding:3px 7px;border:1px solid var(--line);border-radius:6px;color:var(--muted);font:500 11px ui-monospace,monospace;vertical-align:middle;letter-spacing:0}
