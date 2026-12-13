@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 const els = {
   fileInput:$("file-input"), dropzone:$("dropzone"), editor:$("editor"), video:$("video"),
   fileName:$("file-name"), fileMeta:$("file-meta"), placeholder:$("video-placeholder"),
-  play:$("play-btn"), stop:$("stop-btn"), current:$("current-time"), duration:$("duration-time"),
+  play:$("play-btn"), stop:$("stop-btn"), current:$("current-time"), duration:$("duration-time"), cropLayer:$("crop-layer"), cropBox:$("crop-box"), cropToggle:$("crop-toggle"), cropReset:$("crop-reset"), cropInfo:$("crop-info"), cropTemplateName:$("crop-template-name"), cropSave:$("crop-save"), cropTemplateSelect:$("crop-template-select"), cropDelete:$("crop-delete"),
   startRange:$("start-range"), endRange:$("end-range"), selection:$("selection-band"),
   playhead:$("playhead"), startTime:$("start-time"), endTime:$("end-time"),
   clipLength:$("clip-length"), error:$("time-error"), split:$("split-btn"),
@@ -24,6 +24,8 @@ let ffmpegReady = false;
 let busy = false;
 let queuedClips = [];
 let playbackScope = "full";
+let cropEnabled=false,cropRect=null,cropTemplates=[],cropPointer=null;
+const CROP_STORAGE_KEY="mp4cutter.cropTemplates.v1";
 let toastTimer;
 
 function showToast(message) {
@@ -72,6 +74,25 @@ function setPlayhead(time) {
   els.current.textContent=timeText(time);
   els.playhead.style.left=Math.min(100,Math.max(0,time/duration*100))+"%";
 }
+function renderCropTemplates(){const selected=els.cropTemplateSelect.value;els.cropTemplateSelect.innerHTML="<option value=''>Choose a saved template…</option>";cropTemplates.forEach((t,i)=>{const o=document.createElement("option");o.value=t.id;o.textContent=t.name||("Template "+(i+1));els.cropTemplateSelect.append(o);});if(cropTemplates.some(t=>t.id===selected))els.cropTemplateSelect.value=selected;els.cropDelete.disabled=!els.cropTemplateSelect.value;}
+function persistCropTemplates(){try{localStorage.setItem(CROP_STORAGE_KEY,JSON.stringify(cropTemplates));}catch{showToast("Could not save templates in this browser.");}}
+function loadCropTemplates(){try{const d=JSON.parse(localStorage.getItem(CROP_STORAGE_KEY)||"[]");cropTemplates=Array.isArray(d)?d:[];}catch{cropTemplates=[];}renderCropTemplates();}
+function cropBounds(){const v=els.video.getBoundingClientRect(),f=els.video.parentElement.getBoundingClientRect();return{left:v.left-f.left,top:v.top-f.top,width:v.width,height:v.height};}
+function clampCrop(r){const min=.02,w=Math.max(min,Math.min(1,r.w)),h=Math.max(min,Math.min(1,r.h));return{x:Math.max(0,Math.min(1-w,r.x)),y:Math.max(0,Math.min(1-h,r.y)),w,h};}
+function renderCropBox(){const b=cropBounds();els.cropLayer.classList.toggle("active",cropEnabled);if(!cropRect||!b.width||!b.height){els.cropBox.classList.add("hidden");els.cropSave.disabled=true;return;}els.cropBox.classList.remove("hidden");Object.assign(els.cropBox.style,{left:(b.left+cropRect.x*b.width)+"px",top:(b.top+cropRect.y*b.height)+"px",width:(cropRect.w*b.width)+"px",height:(cropRect.h*b.height)+"px"});els.cropInfo.textContent="Area: "+Math.round(cropRect.w*100)+"% × "+Math.round(cropRect.h*100)+"% · drag to move, corner to resize.";els.cropSave.disabled=false;}
+function setCropEnabled(v){cropEnabled=v;els.cropToggle.classList.toggle("active",v);els.cropToggle.setAttribute("aria-pressed",String(v));if(v&&document.querySelector('input[name="cut-mode"]:checked')?.value==="fast"){document.querySelector('input[name="cut-mode"][value="accurate"]').checked=true;showToast("Crop requires Precise cut; mode changed.");}renderCropBox();}
+function cropPosition(e){const r=els.video.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,inside:e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom};}
+function applyCropTemplate(id){const t=cropTemplates.find(x=>x.id===id);if(!t)return;cropRect=clampCrop(t.rect);setCropEnabled(true);showToast("Template applied: "+t.name);}
+function cropFilter(){if(!cropEnabled||!cropRect)return null;const vw=els.video.videoWidth,vh=els.video.videoHeight,even=n=>Math.max(2,Math.floor(n/2)*2);let x=even(cropRect.x*vw),y=even(cropRect.y*vh),w=even(cropRect.w*vw),h=even(cropRect.h*vh);w=Math.min(w,even(vw-x));h=Math.min(h,even(vh-y));x=Math.max(0,Math.min(x,even(vw)-w));y=Math.max(0,Math.min(y,even(vh)-h));if(w<2||h<2)throw new Error("Crop area is too small for this video.");return "crop="+w+":"+h+":"+x+":"+y;}
+els.cropToggle.addEventListener("click",()=>setCropEnabled(!cropEnabled));
+els.cropReset.addEventListener("click",()=>{cropRect=null;renderCropBox();showToast("Crop area reset.");});
+els.cropSave.addEventListener("click",()=>{const name=els.cropTemplateName.value.trim();if(!cropRect){showToast("Draw a crop area first.");return;}if(!name){els.cropTemplateName.focus();showToast("Enter a template name.");return;}const id="crop-"+Date.now().toString(36);cropTemplates.push({id,name,rect:{...cropRect}});persistCropTemplates();renderCropTemplates();els.cropTemplateSelect.value=id;showToast("Crop template saved.");});
+els.cropTemplateSelect.addEventListener("change",()=>{if(els.cropTemplateSelect.value)applyCropTemplate(els.cropTemplateSelect.value);else els.cropDelete.disabled=true;});
+els.cropDelete.addEventListener("click",()=>{const id=els.cropTemplateSelect.value;if(!id)return;cropTemplates=cropTemplates.filter(t=>t.id!==id);persistCropTemplates();renderCropTemplates();cropRect=null;renderCropBox();showToast("Template deleted.");});
+els.cropLayer.addEventListener("pointerdown",e=>{if(!cropEnabled||!duration)return;const p=cropPosition(e);if(!p.inside)return;const handle=e.target.closest(".crop-handle");if(e.target.closest(".crop-box")&&cropRect)cropPointer={mode:handle?"resize":"move",x:p.x,y:p.y,rect:{...cropRect}};else{cropPointer={mode:"draw",x:p.x,y:p.y,rect:null};cropRect={x:p.x,y:p.y,w:.02,h:.02};}els.cropLayer.setPointerCapture(e.pointerId);renderCropBox();e.preventDefault();});
+els.cropLayer.addEventListener("pointermove",e=>{if(!cropPointer)return;const p=cropPosition(e),dx=p.x-cropPointer.x,dy=p.y-cropPointer.y,s=cropPointer.rect;if(cropPointer.mode==="draw")cropRect=clampCrop({x:Math.min(cropPointer.x,p.x),y:Math.min(cropPointer.y,p.y),w:Math.abs(dx),h:Math.abs(dy)});else if(cropPointer.mode==="move")cropRect=clampCrop({...s,x:s.x+dx,y:s.y+dy});else cropRect=clampCrop({...s,w:s.w+dx,h:s.h+dy});renderCropBox();});
+["pointerup","pointercancel","lostpointercapture"].forEach(t=>els.cropLayer.addEventListener(t,()=>cropPointer=null));
+loadCropTemplates();
 function fitVideoPreview() {
   const video=els.video, frame=video.parentElement;
   const sourceWidth=video.videoWidth, sourceHeight=video.videoHeight;
@@ -84,6 +105,7 @@ function fitVideoPreview() {
   video.style.maxWidth="100%";
   video.style.maxHeight="100%";
   video.style.objectFit="fill";
+  renderCropBox();
 }
 const previewResizeObserver=new ResizeObserver(fitVideoPreview);
 previewResizeObserver.observe(els.video.parentElement);
@@ -106,6 +128,8 @@ els.video.addEventListener("loadedmetadata",()=>{
   if (!Number.isFinite(duration)) { showToast("Could not read this video's duration."); return; }
   const orientation=els.video.videoHeight>els.video.videoWidth?"Portrait":els.video.videoWidth>els.video.videoHeight?"Landscape":"Square";
   fitVideoPreview();
+  const saved=cropTemplates.find(t=>t.id===els.cropTemplateSelect.value);if(saved)cropRect=clampCrop(saved.rect);
+  renderCropBox();
   els.fileMeta.textContent=(sourceFile.size/1024/1024).toFixed(1)+" MB · "+orientation+" · "+els.video.videoWidth+"×"+els.video.videoHeight+" · "+timeText(duration);
   els.duration.textContent=timeText(duration);
   els.endTime.value=timeText(duration);
@@ -139,6 +163,7 @@ function setPlaybackScope(scope) {
 }
 $("play-full-btn").addEventListener("click",()=>setPlaybackScope("full"));
 $("play-selection-btn").addEventListener("click",()=>setPlaybackScope("selection"));
+document.querySelectorAll("input[name=\\"cut-mode\\"]").forEach(input=>input.addEventListener("change",()=>{if(cropEnabled&&input.checked&&input.value==="fast"){document.querySelector("input[name=\\"cut-mode\\"][value=\\"accurate\\"]").checked=true;showToast("Crop requires Precise cut.");}}));
  els.stop.addEventListener("click",()=>{
   els.video.pause();
   const target=playbackScope==="selection"?getSelection().start:0;
@@ -281,14 +306,15 @@ async function processClips(clips) {
       if (mode==="fast") {
         args=["-ss",String(clip.start),"-i",inputName,"-t",String(seconds),"-map","0","-c","copy","-avoid_negative_ts","make_zero",outputName];
       } else {
-        args=["-i",inputName,"-ss",String(clip.start),"-t",String(seconds),"-map","0:v:0","-map","0:a?","-c:v","libx264","-preset","ultrafast","-crf","20","-c:a","aac","-b:a","192k","-movflags","+faststart",outputName];
+        const filter=cropFilter();
+        args=["-i",inputName,"-ss",String(clip.start),"-t",String(seconds),"-map","0:v:0","-map","0:a?",...(filter?["-vf",filter]:[]),"-c:v","libx264","-preset","ultrafast","-crf","20","-c:a","aac","-b:a","192k","-movflags","+faststart",outputName];
       }
       const exitCode=await ffmpeg.exec(args);
       if (exitCode!==0) throw new Error("FFmpeg could not create clip "+(i+1)+". Try Fast cut or another MP4 file.");
       const data=await ffmpeg.readFile(outputName);
       const blob=new Blob([data.buffer],{type:"video/mp4"});
       const url=URL.createObjectURL(blob);
-      const filename=baseName+"-clip-"+String(i+1).padStart(2,"0")+".mp4";
+      const filename=baseName+"-clip-"+String(i+1).padStart(2,"0")+(cropEnabled&&cropRect?"-cropped":"")+".mp4";
       addResult(filename,url,blob.size,clip);
       await ffmpeg.deleteFile(outputName);
       setProgress("Created clip "+(i+1)+" of "+clips.length,(i+1)/clips.length*100,"You can download each clip below.");
