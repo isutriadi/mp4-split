@@ -1,11 +1,16 @@
-# MP4 Splitter
+# MP4 Cutter
 
 A static, browser-based MP4 trimming tool for GitHub Pages. Video files are processed locally in the browser using FFmpeg WebAssembly; they are not uploaded to a server.
+
+Project URL: https://mp4cutter.sutriadi.com/  
+Created by [sutriadi.com](https://sutriadi.com).
 
 ## Features
 
 - Open an MP4 file or drag and drop it into the page.
 - Preview, play/pause, seek, and step through the video frame by frame.
+- Automatically identify portrait, landscape, or square video orientation.
+- Play either the full video or only the selected start-to-end range.
 - Set clip start/end using timeline handles, manual timestamps, or the current playhead.
 - Queue multiple clips and export them individually.
 - Choose **Precise cut** (re-encode) or **Fast cut** (stream copy; may align to keyframes).
