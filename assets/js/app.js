@@ -164,7 +164,7 @@ function setPlaybackScope(scope) {
 }
 $("play-full-btn").addEventListener("click",()=>setPlaybackScope("full"));
 $("play-selection-btn").addEventListener("click",()=>setPlaybackScope("selection"));
-document.querySelectorAll("input[name=\\"cut-mode\\"]").forEach(input=>input.addEventListener("change",()=>{if(cropEnabled&&input.checked&&input.value==="fast"){document.querySelector("input[name=\\"cut-mode\\"][value=\\"accurate\\"]").checked=true;showToast("Crop requires Precise cut.");}}));
+document.querySelectorAll('input[name="cut-mode"]').forEach(input=>input.addEventListener("change",()=>{if(cropEnabled&&input.checked&&input.value==="fast"){document.querySelector('input[name="cut-mode"][value="accurate"]').checked=true;showToast("Crop requires Precise cut.");}}));
  els.stop.addEventListener("click",()=>{
   els.video.pause();
   const target=playbackScope==="selection"?getSelection().start:0;
