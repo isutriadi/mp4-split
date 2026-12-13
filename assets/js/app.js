@@ -4,6 +4,65 @@ if (buildVersionElement) buildVersionElement.textContent = `Build ${ASSET_VERSIO
 const ffmpegModuleURL = new URL("../vendor/ffmpeg/esm/index.js?v="+ASSET_VERSION, import.meta.url).href;
 const { FFmpeg } = await import(ffmpegModuleURL);
 const $ = (id) => document.getElementById(id);
+
+const LANGUAGE_KEY = "mp4cutter.language.v1";
+const translations = {"Your files stay on your device":"File Anda tetap di perangkat","SIMPLE VIDEO EDITING":"EDIT VIDEO SEDERHANA","Cut the moments":"Potong momen","that matter.":"yang berarti.","Trim MP4 videos with precision. Choose your start and end points, then export your clips — right in your browser.":"Potong video MP4 dengan presisi. Pilih titik awal dan akhir, lalu ekspor klip langsung di browser.","Drop your MP4 here":"Letakkan file MP4 di sini","or ":"atau ","browse files":"pilih file"," from your device":" dari perangkat Anda","MP4 video · Processed locally · No upload":"Video MP4 · Diproses lokal · Tanpa unggah","Change video":"Ganti video","Loading video details…":"Memuat detail video…","Video preview":"Pratinjau video","Crop video":"Potong area video","Drag on the video to select an area":"Seret pada video untuk memilih area","Enable crop":"Aktifkan crop","Reset area":"Atur ulang area","Template name (e.g. Shorts)":"Nama template (mis. Shorts)","Save template":"Simpan template","Choose a saved template…":"Pilih template tersimpan…","Delete":"Hapus","Templates are stored in this browser. Crop requires Precise cut (video re-encoding).":"Template disimpan di browser ini. Crop memerlukan Potong presisi (encode ulang video).","Play video":"Putar video","Stop and reset playhead":"Hentikan dan reset posisi","Capture current frame":"Ambil frame saat ini","Capture current frame as PNG":"Simpan frame saat ini sebagai PNG","Back one frame":"Mundur satu frame","Forward one frame":"Maju satu frame","Full video":"Video penuh","Selected range":"Rentang terpilih","Space to play / pause":"Spasi untuk putar / jeda","Choose your clip":"Pilih klip","Drag the handles or enter a time":"Geser penanda atau masukkan waktu","START TIME":"WAKTU MULAI","END TIME":"WAKTU AKHIR","Set":"Atur","CLIP LENGTH":"DURASI KLIP","Export settings":"Pengaturan ekspor","Precise cut":"Potong presisi","Re-encode for frame-accurate trimming. Slower, consistent results.":"Encode ulang agar pemotongan akurat per frame. Lebih lambat, hasil konsisten.","Recommended":"Disarankan","Fast cut":"Potong cepat","Copy existing streams without re-encoding. Very fast; may snap to a nearby keyframe.":"Salin stream tanpa encode ulang. Sangat cepat, tetapi dapat bergeser ke keyframe terdekat.","＋ Add to clip list":"＋ Tambahkan ke daftar klip","Split video":"Potong video","Preparing FFmpeg…":"Menyiapkan FFmpeg…","The first run may take a moment to load the video engine.":"Pemakaian pertama mungkin memerlukan waktu untuk memuat mesin video.","Clip list":"Daftar klip","Clear list":"Hapus daftar","Your clips are ready":"Klip Anda siap","PRIVATE BY DESIGN":"PRIVASI SEBAGAI PRIORITAS","Your video never":"Video Anda tidak pernah","leaves your device.":"meninggalkan perangkat.","MP4 Cutter uses FFmpeg WebAssembly to process video locally in your browser. Your files are never uploaded to a server. For large videos, make sure your browser has enough available memory.":"MP4 Cutter menggunakan FFmpeg WebAssembly untuk memproses video secara lokal di browser. File Anda tidak pernah diunggah ke server. Untuk video berukuran besar, pastikan browser memiliki memori yang cukup.","Made for quick, private video cuts · ":"Dibuat untuk memotong video dengan cepat dan privat · ","Build ":"Build "};
+const reverseTranslations = Object.fromEntries(Object.entries(translations).map(([en,id]) => [id,en]));
+let currentLanguage = localStorage.getItem(LANGUAGE_KEY) === "id" ? "id" : "en";
+function translateValue(value, language=currentLanguage) {
+  const dictionary = language === "id" ? translations : reverseTranslations;
+  const trimmed = value.trim();
+  if (dictionary[trimmed]) return value.replace(trimmed,dictionary[trimmed]);
+  return value;
+}
+function translatePage(language=currentLanguage) {
+  currentLanguage = language;
+  document.documentElement.lang = language;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) node.nodeValue = translateValue(node.nodeValue, language);
+  document.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el => {
+    ["placeholder","title","aria-label"].forEach(attr => {
+      if (el.hasAttribute(attr)) el.setAttribute(attr, translateValue(el.getAttribute(attr), language));
+    });
+  });
+  const selector = document.getElementById("language-select");
+  if (selector) selector.value = language;
+}
+const languageSelector = document.getElementById("language-select");
+if (languageSelector) {
+  languageSelector.value = currentLanguage;
+  languageSelector.addEventListener("change", () => {
+    currentLanguage = languageSelector.value;
+    localStorage.setItem(LANGUAGE_KEY, currentLanguage);
+    translatePage(currentLanguage);
+  });
+}
+const languageObserver = new MutationObserver(records => {
+  for (const record of records) {
+    if (record.type === "characterData") {
+      const translated = translateValue(record.target.nodeValue);
+      if (translated !== record.target.nodeValue) record.target.nodeValue = translated;
+    } else {
+      record.addedNodes.forEach(added => {
+        if (added.nodeType === Node.TEXT_NODE) {
+          const translated = translateValue(added.nodeValue);
+          if (translated !== added.nodeValue) added.nodeValue = translated;
+        } else if (added.nodeType === Node.ELEMENT_NODE) {
+          const walker = document.createTreeWalker(added, NodeFilter.SHOW_TEXT);
+          let textNode;
+          while ((textNode = walker.nextNode())) {
+            const translated = translateValue(textNode.nodeValue);
+            if (translated !== textNode.nodeValue) textNode.nodeValue = translated;
+          }
+        }
+      });
+    }
+  }
+});
+languageObserver.observe(document.body, {subtree:true, childList:true, characterData:true});
+if (currentLanguage === "id") translatePage("id");
+
 const els = {
   fileInput:$("file-input"), dropzone:$("dropzone"), editor:$("editor"), video:$("video"),
   fileName:$("file-name"), fileMeta:$("file-meta"), placeholder:$("video-placeholder"),
