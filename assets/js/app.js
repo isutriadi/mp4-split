@@ -1,4 +1,6 @@
 const ASSET_VERSION = new URL(import.meta.url).searchParams.get("v") || "dev";
+const buildVersionElement = document.getElementById("build-version");
+if (buildVersionElement) buildVersionElement.textContent = `Build ${ASSET_VERSION}`;
 const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
   import(`https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js?v=${ASSET_VERSION}`),
   import(`https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js?v=${ASSET_VERSION}`)
