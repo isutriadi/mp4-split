@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101827">
+  <meta name="theme-color" content="#290044">
   <meta name="description" content="Trim and split MP4 videos locally in your browser. No upload required.">
   <title>MP4 Splitter — Cut videos in your browser</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261213161000">
-  <script type="module" src="assets/js/app.js?v=20261213161000"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Alegreya+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261213173000">
+  <script type="module" src="assets/js/app.js?v=20261213173000"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -59,7 +59,7 @@
             <span class="time-divider">/</span>
             <span id="duration-time" class="time-readout muted">00:00.000</span>
             <span class="control-spacer"></span>
-            <span class="keyboard-hint">Space to play</span>
+            <div class="play-scope" role="group" aria-label="Playback range"><button id="play-full-btn" class="scope-button active" type="button" aria-pressed="true">Full video</button><button id="play-selection-btn" class="scope-button" type="button" aria-pressed="false">Selected range</button></div><span class="keyboard-hint">Space to play / pause</span>
           </div>
 
           <div class="timeline-section">
