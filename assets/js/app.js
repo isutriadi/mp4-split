@@ -1,7 +1,7 @@
 const ASSET_VERSION = new URL(import.meta.url).searchParams.get("v") || "dev";
 const buildVersionElement = document.getElementById("build-version");
 if (buildVersionElement) buildVersionElement.textContent = `Build ${ASSET_VERSION}`;
-const { FFmpeg } = await import(`https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js?v=${ASSET_VERSION}`);
+const { FFmpeg } = await import(new URL(`../vendor/ffmpeg/esm/index.js?v=${ASSET_VERSION}`, import.meta.url).href);
 const $ = (id) => document.getElementById(id);
 const els = {
   fileInput:$("file-input"), dropzone:$("dropzone"), editor:$("editor"), video:$("video"),
@@ -199,7 +199,7 @@ async function initFFmpeg() {
     });
     ffmpeg.on("log",({message})=>{ if (/error/i.test(message)) console.warn("FFmpeg:",message); });
   }
-  setProgress("Loading video engine…",2,"Downloading FFmpeg WebAssembly. This is needed only once per page session.");
+  setProgress("Loading video engine…",2,"Loading the locally hosted FFmpeg WebAssembly runtime. This is needed only once per page session.");
   const coreURL=new URL("../vendor/ffmpeg-core/ffmpeg-core.js?v="+ASSET_VERSION,import.meta.url).href;
   const wasmURL=new URL("../vendor/ffmpeg-core/ffmpeg-core.wasm?v="+ASSET_VERSION,import.meta.url).href;
   await ffmpeg.load({coreURL,wasmURL});
