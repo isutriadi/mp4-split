@@ -32,8 +32,8 @@ jobs:
         run: |
           mkdir -p assets/vendor/ffmpeg/esm assets/vendor/ffmpeg-core
           cp /tmp/ffmpeg-package/package/dist/esm/*.js assets/vendor/ffmpeg/esm/
-          cp /tmp/core-package/package/dist/umd/ffmpeg-core.js assets/vendor/ffmpeg-core/
-          cp /tmp/core-package/package/dist/umd/ffmpeg-core.wasm assets/vendor/ffmpeg-core/
+          cp /tmp/core-package/package/dist/esm/ffmpeg-core.js assets/vendor/ffmpeg-core/
+          cp /tmp/core-package/package/dist/esm/ffmpeg-core.wasm assets/vendor/ffmpeg-core/
           cp /tmp/ffmpeg-package/package/LICENSE assets/vendor/ffmpeg/LICENSE
           cp /tmp/core-package/package/LICENSE assets/vendor/ffmpeg-core/LICENSE
           test -s assets/vendor/ffmpeg/esm/worker.js
