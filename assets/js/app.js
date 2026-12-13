@@ -199,7 +199,7 @@ async function initFFmpeg() {
     });
     ffmpeg.on("log",({message})=>{ if (/error/i.test(message)) console.warn("FFmpeg:",message); });
   }
-  setProgress("Loading video engine…",2,"Loading the locally hosted FFmpeg WebAssembly runtime. This is needed only once per page session.");
+  setProgress("Loading video engine…",2,"Loading FFmpeg from this site's own files. The first load may take a moment; the browser can cache it for later use.");
   const coreURL=new URL("../vendor/ffmpeg-core/ffmpeg-core.js?v="+ASSET_VERSION,import.meta.url).href;
   const wasmURL=new URL("../vendor/ffmpeg-core/ffmpeg-core.wasm?v="+ASSET_VERSION,import.meta.url).href;
   await ffmpeg.load({coreURL,wasmURL});
