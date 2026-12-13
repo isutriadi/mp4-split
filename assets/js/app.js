@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 const els = {
   fileInput:$("file-input"), dropzone:$("dropzone"), editor:$("editor"), video:$("video"),
   fileName:$("file-name"), fileMeta:$("file-meta"), placeholder:$("video-placeholder"),
-  play:$("play-btn"), stop:$("stop-btn"), current:$("current-time"), duration:$("duration-time"), cropLayer:$("crop-layer"), cropBox:$("crop-box"), cropToggle:$("crop-toggle"), cropReset:$("crop-reset"), cropInfo:$("crop-info"), cropTemplateName:$("crop-template-name"), cropSave:$("crop-save"), cropTemplateSelect:$("crop-template-select"), cropDelete:$("crop-delete"),
+  play:$("play-btn"), stop:$("stop-btn"), capture:$("capture-frame-btn"), current:$("current-time"), duration:$("duration-time"), cropLayer:$("crop-layer"), cropBox:$("crop-box"), cropToggle:$("crop-toggle"), cropReset:$("crop-reset"), cropInfo:$("crop-info"), cropTemplateName:$("crop-template-name"), cropSave:$("crop-save"), cropTemplateSelect:$("crop-template-select"), cropDelete:$("crop-delete"),
   startRange:$("start-range"), endRange:$("end-range"), selection:$("selection-band"),
   playhead:$("playhead"), startTime:$("start-time"), endTime:$("end-time"),
   clipLength:$("clip-length"), error:$("time-error"), split:$("split-btn"),
@@ -70,6 +70,35 @@ function updateSelection(source="fields") {
   els.selection.style.left=left+"%"; els.selection.style.width=(right-left)+"%";
   els.clipLength.textContent=timeText(end-start);
 }
+
+async function captureCurrentFrame(){
+  if(!sourceFile||!duration||!els.video.videoWidth||!els.video.videoHeight){showToast("Load a video before capturing a frame.");return;}
+  if(els.video.readyState<2){showToast("The video frame is not ready yet. Try again in a moment.");return;}
+  const video=els.video,fullWidth=video.videoWidth,fullHeight=video.videoHeight;
+  let sx=0,sy=0,sw=fullWidth,sh=fullHeight;
+  if(cropEnabled&&cropRect){
+    sx=Math.max(0,Math.min(fullWidth-1,Math.round(cropRect.x*fullWidth)));
+    sy=Math.max(0,Math.min(fullHeight-1,Math.round(cropRect.y*fullHeight)));
+    sw=Math.max(1,Math.min(fullWidth-sx,Math.round(cropRect.w*fullWidth)));
+    sh=Math.max(1,Math.min(fullHeight-sy,Math.round(cropRect.h*fullHeight)));
+  }
+  const canvas=document.createElement("canvas");
+  canvas.width=sw;canvas.height=sh;
+  const context=canvas.getContext("2d");
+  if(!context){showToast("Could not create an image canvas.");return;}
+  context.drawImage(video,sx,sy,sw,sh,0,0,sw,sh);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+  if(!blob){showToast("Could not encode this frame as PNG.");return;}
+  const url=URL.createObjectURL(blob),anchor=document.createElement("a");
+  const base=(sourceFile.name.replace(/\\.[^.]+$/,"")||"video").replace(/[^a-z0-9_-]+/gi,"-");
+  const timestamp=timeText(video.currentTime).replace(/[:.]/g,"-");
+  anchor.href=url;anchor.download=base+"-frame-"+timestamp+(cropEnabled&&cropRect?"-cropped":"")+".png";
+  document.body.append(anchor);anchor.click();anchor.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  showToast((cropEnabled&&cropRect?"Cropped":"Full")+" frame captured as PNG ("+sw+"×"+sh+").");
+}
+els.capture.addEventListener("click",captureCurrentFrame);
+
 function setPlayhead(time) {
   if (!duration) return;
   els.current.textContent=timeText(time);
