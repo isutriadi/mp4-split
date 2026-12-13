@@ -1,10 +1,7 @@
 const ASSET_VERSION = new URL(import.meta.url).searchParams.get("v") || "dev";
 const buildVersionElement = document.getElementById("build-version");
 if (buildVersionElement) buildVersionElement.textContent = `Build ${ASSET_VERSION}`;
-const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
-  import(`https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js?v=${ASSET_VERSION}`),
-  import(`https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js?v=${ASSET_VERSION}`)
-]);
+const { FFmpeg } = await import(`https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js?v=${ASSET_VERSION}`);
 const $ = (id) => document.getElementById(id);
 const els = {
   fileInput:$("file-input"), dropzone:$("dropzone"), editor:$("editor"), video:$("video"),
@@ -74,6 +71,21 @@ function setPlayhead(time) {
   els.current.textContent=timeText(time);
   els.playhead.style.left=Math.min(100,Math.max(0,time/duration*100))+"%";
 }
+function fitVideoPreview() {
+  const video=els.video, frame=video.parentElement;
+  const sourceWidth=video.videoWidth, sourceHeight=video.videoHeight;
+  if (!sourceWidth || !sourceHeight || !frame) return;
+  const availableWidth=frame.clientWidth, availableHeight=frame.clientHeight;
+  if (!availableWidth || !availableHeight) return;
+  const scale=Math.min(availableWidth/sourceWidth,availableHeight/sourceHeight);
+  video.style.width=Math.floor(sourceWidth*scale)+"px";
+  video.style.height=Math.floor(sourceHeight*scale)+"px";
+  video.style.maxWidth="100%";
+  video.style.maxHeight="100%";
+  video.style.objectFit="fill";
+}
+const previewResizeObserver=new ResizeObserver(fitVideoPreview);
+previewResizeObserver.observe(els.video.parentElement);
 function loadVideo(file) {
   if (!file) return;
   if (!file.type.startsWith("video/") && !file.name.toLowerCase().endsWith(".mp4")) { showToast("Please choose an MP4 video."); return; }
@@ -91,15 +103,8 @@ function loadVideo(file) {
 els.video.addEventListener("loadedmetadata",()=>{
   duration=els.video.duration;
   if (!Number.isFinite(duration)) { showToast("Could not read this video's duration."); return; }
-  const isPortrait=els.video.videoHeight>els.video.videoWidth;
-  const orientation=isPortrait?"Portrait":els.video.videoWidth>els.video.videoHeight?"Landscape":"Square";
-  // Explicitly size the preview from the decoded video dimensions. Portrait videos
-  // use the preview height as their constraint, so they cannot stretch across the canvas.
-  els.video.style.width=isPortrait?"auto":"100%";
-  els.video.style.height="100%";
-  els.video.style.maxWidth="100%";
-  els.video.style.maxHeight="100%";
-  els.video.style.objectFit="contain";
+  const orientation=els.video.videoHeight>els.video.videoWidth?"Portrait":els.video.videoWidth>els.video.videoHeight?"Landscape":"Square";
+  fitVideoPreview();
   els.fileMeta.textContent=(sourceFile.size/1024/1024).toFixed(1)+" MB · "+orientation+" · "+els.video.videoWidth+"×"+els.video.videoHeight+" · "+timeText(duration);
   els.duration.textContent=timeText(duration);
   els.endTime.value=timeText(duration);
@@ -195,9 +200,8 @@ async function initFFmpeg() {
     ffmpeg.on("log",({message})=>{ if (/error/i.test(message)) console.warn("FFmpeg:",message); });
   }
   setProgress("Loading video engine…",2,"Downloading FFmpeg WebAssembly. This is needed only once per page session.");
-  const base="https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
-  const coreURL=await toBlobURL(base+"/ffmpeg-core.js?v="+ASSET_VERSION,"text/javascript");
-  const wasmURL=await toBlobURL(base+"/ffmpeg-core.wasm?v="+ASSET_VERSION,"application/wasm");
+  const coreURL=new URL("../vendor/ffmpeg-core/ffmpeg-core.js?v="+ASSET_VERSION,import.meta.url).href;
+  const wasmURL=new URL("../vendor/ffmpeg-core/ffmpeg-core.wasm?v="+ASSET_VERSION,import.meta.url).href;
   await ffmpeg.load({coreURL,wasmURL});
   ffmpegReady=true;
 }
