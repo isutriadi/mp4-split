@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 const els = {
   fileInput:$("file-input"), dropzone:$("dropzone"), editor:$("editor"), video:$("video"),
   fileName:$("file-name"), fileMeta:$("file-meta"), placeholder:$("video-placeholder"),
-  play:$("play-btn"), current:$("current-time"), duration:$("duration-time"),
+  play:$("play-btn"), stop:$("stop-btn"), current:$("current-time"), duration:$("duration-time"),
   startRange:$("start-range"), endRange:$("end-range"), selection:$("selection-band"),
   playhead:$("playhead"), startTime:$("start-time"), endTime:$("end-time"),
   clipLength:$("clip-length"), error:$("time-error"), split:$("split-btn"),
@@ -139,6 +139,13 @@ function setPlaybackScope(scope) {
 }
 $("play-full-btn").addEventListener("click",()=>setPlaybackScope("full"));
 $("play-selection-btn").addEventListener("click",()=>setPlaybackScope("selection"));
+ els.stop.addEventListener("click",()=>{
+  els.video.pause();
+  const target=playbackScope==="selection"?getSelection().start:0;
+  if (!Number.isFinite(target)) {els.error.textContent="Set a valid start time before stopping in the selected range.";return;}
+  els.video.currentTime=Math.max(0,Math.min(duration,target));
+  setPlayhead(els.video.currentTime);
+ });
 els.play.addEventListener("click",()=>{
   if (!els.video.paused) {els.video.pause();return;}
   if (playbackScope==="selection") {
