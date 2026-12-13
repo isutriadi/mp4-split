@@ -21,6 +21,7 @@ let ffmpeg = null;
 let ffmpegReady = false;
 let busy = false;
 let queuedClips = [];
+let playbackScope = "full";
 let toastTimer;
 
 function showToast(message) {
@@ -86,13 +87,22 @@ function loadVideo(file) {
 els.video.addEventListener("loadedmetadata",()=>{
   duration=els.video.duration;
   if (!Number.isFinite(duration)) { showToast("Could not read this video's duration."); return; }
-  els.fileMeta.textContent=(sourceFile.size/1024/1024).toFixed(1)+" MB · "+els.video.videoWidth+"×"+els.video.videoHeight+" · "+timeText(duration);
+  const orientation=els.video.videoHeight>els.video.videoWidth?"Portrait":els.video.videoWidth>els.video.videoHeight?"Landscape":"Square";
+  els.fileMeta.textContent=(sourceFile.size/1024/1024).toFixed(1)+" MB · "+orientation+" · "+els.video.videoWidth+"×"+els.video.videoHeight+" · "+timeText(duration);
   els.duration.textContent=timeText(duration);
   els.endTime.value=timeText(duration);
   updateSelection();
   els.placeholder.classList.add("hidden");
 });
-els.video.addEventListener("timeupdate",()=>setPlayhead(els.video.currentTime));
+els.video.addEventListener("timeupdate",()=>{
+  setPlayhead(els.video.currentTime);
+  if (playbackScope==="selection" && !els.video.paused) {
+    const range=getSelection();
+    if (Number.isFinite(range.end) && els.video.currentTime>=range.end) {
+      els.video.pause(); els.video.currentTime=range.end;
+    }
+  }
+});
 els.video.addEventListener("play",()=>{els.play.textContent="Ⅱ";els.play.setAttribute("aria-label","Pause video");});
 els.video.addEventListener("pause",()=>{els.play.textContent="▶";els.play.setAttribute("aria-label","Play video");});
 $("browse-btn").addEventListener("click",()=>els.fileInput.click());
@@ -101,11 +111,30 @@ els.fileInput.addEventListener("change",e=>{loadVideo(e.target.files[0]);e.targe
 ["dragenter","dragover"].forEach(type=>els.dropzone.addEventListener(type,e=>{e.preventDefault();els.dropzone.classList.add("dragover");}));
 ["dragleave","drop"].forEach(type=>els.dropzone.addEventListener(type,e=>{e.preventDefault();els.dropzone.classList.remove("dragover");}));
 els.dropzone.addEventListener("drop",e=>loadVideo(e.dataTransfer.files[0]));
-els.play.addEventListener("click",()=>els.video.paused?els.video.play():els.video.pause());
+function setPlaybackScope(scope) {
+  playbackScope=scope;
+  const full=$("play-full-btn"), selected=$("play-selection-btn");
+  full.classList.toggle("active",scope==="full");
+  selected.classList.toggle("active",scope==="selection");
+  full.setAttribute("aria-pressed",String(scope==="full"));
+  selected.setAttribute("aria-pressed",String(scope==="selection"));
+}
+$("play-full-btn").addEventListener("click",()=>setPlaybackScope("full"));
+$("play-selection-btn").addEventListener("click",()=>setPlaybackScope("selection"));
+els.play.addEventListener("click",()=>{
+  if (!els.video.paused) {els.video.pause();return;}
+  if (playbackScope==="selection") {
+    try {
+      const range=currentClip();
+      if (els.video.currentTime<range.start || els.video.currentTime>=range.end) els.video.currentTime=range.start;
+    } catch(error) {els.error.textContent=error.message;return;}
+  }
+  els.video.play();
+});
 $("back-frame-btn").addEventListener("click",()=>{els.video.pause();els.video.currentTime=Math.max(0,els.video.currentTime-1/30);});
 $("forward-frame-btn").addEventListener("click",()=>{els.video.pause();els.video.currentTime=Math.min(duration,els.video.currentTime+1/30);});
 document.addEventListener("keydown",e=>{
-  if (e.code==="Space" && !["INPUT","TEXTAREA","BUTTON"].includes(document.activeElement.tagName) && !els.editor.classList.contains("hidden")) {e.preventDefault();els.video.paused?els.video.play():els.video.pause();}
+  if (e.code==="Space" && !["INPUT","TEXTAREA","BUTTON"].includes(document.activeElement.tagName) && !els.editor.classList.contains("hidden")) {e.preventDefault();els.play.click();}
 });
 els.startRange.addEventListener("input",()=>updateSelection("ranges"));
 els.endRange.addEventListener("input",()=>updateSelection("ranges"));
