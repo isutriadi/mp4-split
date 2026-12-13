@@ -114,7 +114,7 @@ function loadVideo(file) {
   if (!file) return;
   if (!file.type.startsWith("video/") && !file.name.toLowerCase().endsWith(".mp4")) { showToast("Please choose an MP4 video."); return; }
   if (sourceFile) URL.revokeObjectURL(els.video.src);
-  sourceFile=file; duration=0; queuedClips=[];
+  sourceFile=file; duration=0; queuedClips=[]; cropRect=null; setCropEnabled(false);
   els.queue.classList.add("hidden"); els.results.classList.add("hidden"); els.resultItems.innerHTML="";
   els.dropzone.classList.add("hidden"); els.editor.classList.remove("hidden");
   els.fileName.textContent=file.name;
