@@ -7,8 +7,11 @@ const $ = (id) => document.getElementById(id);
 
 const LANGUAGE_KEY = "mp4cutter.language.v1";
 const translations = {"Your files stay on your device":"File Anda tetap di perangkat","SIMPLE VIDEO EDITING":"EDIT VIDEO SEDERHANA","Cut the moments":"Potong momen","that matter.":"yang berarti.","Trim MP4 videos with precision. Choose your start and end points, then export your clips — right in your browser.":"Potong video MP4 dengan presisi. Pilih titik awal dan akhir, lalu ekspor klip langsung di browser.","Drop your MP4 here":"Letakkan file MP4 di sini","or ":"atau ","browse files":"pilih file"," from your device":" dari perangkat Anda","MP4 video · Processed locally · No upload":"Video MP4 · Diproses lokal · Tanpa unggah","Change video":"Ganti video","Loading video details…":"Memuat detail video…","Video preview":"Pratinjau video","Crop video":"Potong area video","Drag on the video to select an area":"Seret pada video untuk memilih area","Enable crop":"Aktifkan crop","Reset area":"Atur ulang area","Template name (e.g. Shorts)":"Nama template (mis. Shorts)","Save template":"Simpan template","Choose a saved template…":"Pilih template tersimpan…","Delete":"Hapus","Templates are stored in this browser. Crop requires Precise cut (video re-encoding).":"Template disimpan di browser ini. Crop memerlukan Potong presisi (encode ulang video).","Play video":"Putar video","Stop and reset playhead":"Hentikan dan reset posisi","Capture current frame":"Ambil frame saat ini","Capture current frame as PNG":"Simpan frame saat ini sebagai PNG","Back one frame":"Mundur satu frame","Forward one frame":"Maju satu frame","Full video":"Video penuh","Selected range":"Rentang terpilih","Space to play / pause":"Spasi untuk putar / jeda","Choose your clip":"Pilih klip","Drag the handles or enter a time":"Geser penanda atau masukkan waktu","START TIME":"WAKTU MULAI","END TIME":"WAKTU AKHIR","Set":"Atur","CLIP LENGTH":"DURASI KLIP","Export settings":"Pengaturan ekspor","Precise cut":"Potong presisi","Re-encode for frame-accurate trimming. Slower, consistent results.":"Encode ulang agar pemotongan akurat per frame. Lebih lambat, hasil konsisten.","Recommended":"Disarankan","Fast cut":"Potong cepat","Copy existing streams without re-encoding. Very fast; may snap to a nearby keyframe.":"Salin stream tanpa encode ulang. Sangat cepat, tetapi dapat bergeser ke keyframe terdekat.","＋ Add to clip list":"＋ Tambahkan ke daftar klip","Split video":"Potong video","Preparing FFmpeg…":"Menyiapkan FFmpeg…","The first run may take a moment to load the video engine.":"Pemakaian pertama mungkin memerlukan waktu untuk memuat mesin video.","Clip list":"Daftar klip","Clear list":"Hapus daftar","Your clips are ready":"Klip Anda siap","PRIVATE BY DESIGN":"PRIVASI SEBAGAI PRIORITAS","Your video never":"Video Anda tidak pernah","leaves your device.":"meninggalkan perangkat.","MP4 Cutter uses FFmpeg WebAssembly to process video locally in your browser. Your files are never uploaded to a server. For large videos, make sure your browser has enough available memory.":"MP4 Cutter menggunakan FFmpeg WebAssembly untuk memproses video secara lokal di browser. File Anda tidak pernah diunggah ke server. Untuk video berukuran besar, pastikan browser memiliki memori yang cukup.","Made for quick, private video cuts · ":"Dibuat untuk memotong video dengan cepat dan privat · ","Build ":"Build "};
+Object.assign(translations, {"Load a video before capturing a frame.":"Muat video terlebih dahulu untuk mengambil frame.","The video frame is not ready yet. Try again in a moment.":"Frame video belum siap. Coba lagi sebentar.","Could not create an image canvas.":"Tidak dapat membuat kanvas gambar.","Could not encode this frame as PNG.":"Tidak dapat mengodekan frame ini sebagai PNG.","Could not save templates in this browser.":"Tidak dapat menyimpan template di browser ini.","Crop area reset.":"Area crop diatur ulang.","Draw a crop area first.":"Buat area crop terlebih dahulu.","Enter a template name.":"Masukkan nama template.","Crop template saved.":"Template crop disimpan.","Template deleted.":"Template dihapus.","Please choose an MP4 video.":"Pilih video MP4.","Could not read this video's duration.":"Tidak dapat membaca durasi video ini.","Crop requires Precise cut.":"Crop memerlukan Potong presisi.","Clip added to the list.":"Klip ditambahkan ke daftar.","Video processing failed. See the message below.":"Pemrosesan video gagal. Lihat pesan di bawah.","Pause video":"Jeda video","Play video":"Putar video","No crop area. Enable crop, then drag over the video.":"Belum ada area crop. Aktifkan crop, lalu seret pada video.","Crop is disabled. Enable crop to apply the saved area.":"Crop tidak aktif. Aktifkan crop untuk menerapkan area tersimpan.","Disable crop":"Nonaktifkan crop","Area: ":"Area: "," · drag to move, corner to resize.":" · seret untuk memindahkan, sudut untuk mengubah ukuran.","Preparing FFmpeg engine…":"Menyiapkan mesin FFmpeg…","Initializing FFmpeg WebAssembly…":"Menginisialisasi FFmpeg WebAssembly…","Could not finish":"Tidak dapat menyelesaikan","Creating clip ":"Membuat klip ","Download ↓":"Unduh ↓"});
 const reverseTranslations = Object.fromEntries(Object.entries(translations).map(([en,id]) => [id,en]));
 let currentLanguage = localStorage.getItem(LANGUAGE_KEY) === "id" ? "id" : "en";
+const translatedNodes = new WeakSet();
+function setTranslated(node, value) { translatedNodes.add(node); node.nodeValue = value; }
 function translateValue(value, language=currentLanguage) {
   const dictionary = language === "id" ? translations : reverseTranslations;
   const trimmed = value.trim();
@@ -20,7 +23,7 @@ function translatePage(language=currentLanguage) {
   document.documentElement.lang = language;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let node;
-  while ((node = walker.nextNode())) node.nodeValue = translateValue(node.nodeValue, language);
+  while ((node = walker.nextNode())) { const translated = translateValue(node.nodeValue, language); if (translated !== node.nodeValue) setTranslated(node, translated); }
   document.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el => {
     ["placeholder","title","aria-label"].forEach(attr => {
       if (el.hasAttribute(attr)) el.setAttribute(attr, translateValue(el.getAttribute(attr), language));
@@ -47,13 +50,13 @@ const languageObserver = new MutationObserver(records => {
       record.addedNodes.forEach(added => {
         if (added.nodeType === Node.TEXT_NODE) {
           const translated = translateValue(added.nodeValue);
-          if (translated !== added.nodeValue) added.nodeValue = translated;
+          if (translated !== added.nodeValue) setTranslated(added, translated);
         } else if (added.nodeType === Node.ELEMENT_NODE) {
           const walker = document.createTreeWalker(added, NodeFilter.SHOW_TEXT);
           let textNode;
           while ((textNode = walker.nextNode())) {
             const translated = translateValue(textNode.nodeValue);
-            if (translated !== textNode.nodeValue) textNode.nodeValue = translated;
+            if (translated !== textNode.nodeValue) setTranslated(textNode, translated);
           }
         }
       });
