@@ -90,7 +90,7 @@ async function captureCurrentFrame(){
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
   if(!blob){showToast("Could not encode this frame as PNG.");return;}
   const url=URL.createObjectURL(blob),anchor=document.createElement("a");
-  const base=(sourceFile.name.replace(/\\.[^.]+$/,"")||"video").replace(/[^a-z0-9_-]+/gi,"-");
+  const base=(sourceFile.name.replace(/\.[^.]+$/,"")||"video").replace(/[^a-z0-9_-]+/gi,"-");
   const timestamp=timeText(video.currentTime).replace(/[:.]/g,"-");
   anchor.href=url;anchor.download=base+"-frame-"+timestamp+(cropEnabled&&cropRect?"-cropped":"")+".png";
   document.body.append(anchor);anchor.click();anchor.remove();
