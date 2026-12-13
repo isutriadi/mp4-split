@@ -1,0 +1,222 @@
+import { FFmpeg } from "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js";
+import { toBlobURL } from "https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js";
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  fileInput:$("file-input"), dropzone:$("dropzone"), editor:$("editor"), video:$("video"),
+  fileName:$("file-name"), fileMeta:$("file-meta"), placeholder:$("video-placeholder"),
+  play:$("play-btn"), current:$("current-time"), duration:$("duration-time"),
+  startRange:$("start-range"), endRange:$("end-range"), selection:$("selection-band"),
+  playhead:$("playhead"), startTime:$("start-time"), endTime:$("end-time"),
+  clipLength:$("clip-length"), error:$("time-error"), split:$("split-btn"),
+  add:$("add-clip-btn"), queue:$("clip-queue"), queueItems:$("queue-items"),
+  results:$("results"), resultItems:$("result-items"), progress:$("progress-wrap"),
+  progressLabel:$("progress-label"), progressPercent:$("progress-percent"),
+  progressBar:$("progress-bar"), progressDetail:$("progress-detail"), toast:$("toast")
+};
+
+let sourceFile = null;
+let duration = 0;
+let ffmpeg = null;
+let ffmpegReady = false;
+let busy = false;
+let queuedClips = [];
+let toastTimer;
+
+function showToast(message) {
+  els.toast.textContent = message;
+  els.toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2600);
+}
+function timeText(seconds) {
+  if (!Number.isFinite(seconds)) return "00:00.000";
+  const ms = Math.round(Math.max(0,seconds)*1000);
+  const h = Math.floor(ms/3600000), m = Math.floor(ms%3600000/60000), s = Math.floor(ms%60000/1000), milli = ms%1000;
+  return (h ? String(h).padStart(2,"0")+":" : "") + String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")+"."+String(milli).padStart(3,"0");
+}
+function parseTime(value) {
+  const parts = value.trim().split(":");
+  if (parts.length < 2 || parts.length > 3) return NaN;
+  const sec = Number(parts.pop()), min = Number(parts.pop()), hour = parts.length ? Number(parts.pop()) : 0;
+  if (![sec,min,hour].every(Number.isFinite) || sec < 0 || sec >= 60 || min < 0 || min >= 60 || hour < 0) return NaN;
+  return hour*3600+min*60+sec;
+}
+function getSelection() { return {start:parseTime(els.startTime.value),end:parseTime(els.endTime.value)}; }
+function updateSelection(source="fields") {
+  if (!duration) return;
+  let start, end;
+  if (source === "ranges") {
+    start = Number(els.startRange.value)/1000*duration;
+    end = Number(els.endRange.value)/1000*duration;
+    if (end <= start) end = Math.min(duration,start+0.04);
+    els.startTime.value=timeText(start); els.endTime.value=timeText(end);
+  } else {
+    ({start,end}=getSelection());
+    if (!Number.isFinite(start)||!Number.isFinite(end)) { els.error.textContent="Use HH:MM:SS.mmm or MM:SS.mmm."; return; }
+    start=Math.max(0,Math.min(duration,start)); end=Math.max(0,Math.min(duration,end));
+    if (end<=start) { els.error.textContent="End time must be later than start time."; return; }
+    els.startTime.value=timeText(start); els.endTime.value=timeText(end);
+    els.startRange.value=Math.round(start/duration*1000); els.endRange.value=Math.round(end/duration*1000);
+  }
+  els.error.textContent="";
+  const left=start/duration*100, right=end/duration*100;
+  els.selection.style.left=left+"%"; els.selection.style.width=(right-left)+"%";
+  els.clipLength.textContent=timeText(end-start);
+}
+function setPlayhead(time) {
+  if (!duration) return;
+  els.current.textContent=timeText(time);
+  els.playhead.style.left=Math.min(100,Math.max(0,time/duration*100))+"%";
+}
+function loadVideo(file) {
+  if (!file) return;
+  if (!file.type.startsWith("video/") && !file.name.toLowerCase().endsWith(".mp4")) { showToast("Please choose an MP4 video."); return; }
+  if (sourceFile) URL.revokeObjectURL(els.video.src);
+  sourceFile=file; duration=0; queuedClips=[];
+  els.queue.classList.add("hidden"); els.results.classList.add("hidden"); els.resultItems.innerHTML="";
+  els.dropzone.classList.add("hidden"); els.editor.classList.remove("hidden");
+  els.fileName.textContent=file.name;
+  els.fileMeta.textContent=(file.size/1024/1024).toFixed(1)+" MB · Reading video…";
+  els.video.src=URL.createObjectURL(file); els.video.load();
+  els.placeholder.classList.remove("hidden");
+  els.startTime.value="00:00.000"; els.endTime.value="00:00.000";
+  els.startRange.value=0; els.endRange.value=1000;
+}
+els.video.addEventListener("loadedmetadata",()=>{
+  duration=els.video.duration;
+  if (!Number.isFinite(duration)) { showToast("Could not read this video's duration."); return; }
+  els.fileMeta.textContent=(sourceFile.size/1024/1024).toFixed(1)+" MB · "+els.video.videoWidth+"×"+els.video.videoHeight+" · "+timeText(duration);
+  els.duration.textContent=timeText(duration);
+  els.endTime.value=timeText(duration);
+  updateSelection();
+  els.placeholder.classList.add("hidden");
+});
+els.video.addEventListener("timeupdate",()=>setPlayhead(els.video.currentTime));
+els.video.addEventListener("play",()=>{els.play.textContent="Ⅱ";els.play.setAttribute("aria-label","Pause video");});
+els.video.addEventListener("pause",()=>{els.play.textContent="▶";els.play.setAttribute("aria-label","Play video");});
+$("browse-btn").addEventListener("click",()=>els.fileInput.click());
+$("change-file-btn").addEventListener("click",()=>els.fileInput.click());
+els.fileInput.addEventListener("change",e=>{loadVideo(e.target.files[0]);e.target.value="";});
+["dragenter","dragover"].forEach(type=>els.dropzone.addEventListener(type,e=>{e.preventDefault();els.dropzone.classList.add("dragover");}));
+["dragleave","drop"].forEach(type=>els.dropzone.addEventListener(type,e=>{e.preventDefault();els.dropzone.classList.remove("dragover");}));
+els.dropzone.addEventListener("drop",e=>loadVideo(e.dataTransfer.files[0]));
+els.play.addEventListener("click",()=>els.video.paused?els.video.play():els.video.pause());
+$("back-frame-btn").addEventListener("click",()=>{els.video.pause();els.video.currentTime=Math.max(0,els.video.currentTime-1/30);});
+$("forward-frame-btn").addEventListener("click",()=>{els.video.pause();els.video.currentTime=Math.min(duration,els.video.currentTime+1/30);});
+document.addEventListener("keydown",e=>{
+  if (e.code==="Space" && !["INPUT","TEXTAREA","BUTTON"].includes(document.activeElement.tagName) && !els.editor.classList.contains("hidden")) {e.preventDefault();els.video.paused?els.video.play():els.video.pause();}
+});
+els.startRange.addEventListener("input",()=>updateSelection("ranges"));
+els.endRange.addEventListener("input",()=>updateSelection("ranges"));
+[els.startTime,els.endTime].forEach(input=>input.addEventListener("change",()=>updateSelection()));
+$("mark-start").addEventListener("click",()=>{els.startTime.value=timeText(els.video.currentTime);updateSelection();});
+$("mark-end").addEventListener("click",()=>{els.endTime.value=timeText(els.video.currentTime);updateSelection();});
+
+function currentClip() {
+  const {start,end}=getSelection();
+  if (!Number.isFinite(start)||!Number.isFinite(end)||start<0||end>duration||end<=start) throw new Error("Choose a valid start and end time first.");
+  return {start,end};
+}
+function renderQueue() {
+  els.queue.classList.toggle("hidden",queuedClips.length===0);
+  els.queueItems.innerHTML="";
+  queuedClips.forEach((clip,index)=>{
+    const row=document.createElement("div"); row.className="queue-item";
+    const info=document.createElement("div");
+    const title=document.createElement("strong"); title.textContent="Clip "+(index+1);
+    const sub=document.createElement("small"); sub.textContent=timeText(clip.start)+" → "+timeText(clip.end)+" · "+timeText(clip.end-clip.start);
+    info.append(title,sub);
+    const remove=document.createElement("button"); remove.className="remove-clip"; remove.type="button"; remove.textContent="×"; remove.setAttribute("aria-label","Remove clip "+(index+1));
+    remove.addEventListener("click",()=>{queuedClips.splice(index,1);renderQueue();});
+    row.append(info,remove); els.queueItems.append(row);
+  });
+}
+els.add.addEventListener("click",()=>{
+  try {const clip=currentClip();queuedClips.push(clip);renderQueue();showToast("Clip added to the list.");}
+  catch(error){els.error.textContent=error.message;}
+});
+$("clear-queue-btn").addEventListener("click",()=>{queuedClips=[];renderQueue();});
+function setProgress(label,percent,detail="") {
+  els.progress.classList.remove("hidden");
+  els.progressLabel.textContent=label;
+  els.progressPercent.textContent=Math.round(percent)+"%";
+  els.progressBar.style.width=Math.max(0,Math.min(100,percent))+"%";
+  els.progressDetail.textContent=detail;
+}
+async function initFFmpeg() {
+  if (ffmpegReady) return;
+  if (!ffmpeg) {
+    ffmpeg=new FFmpeg();
+    ffmpeg.on("progress",({progress})=>{
+      if (busy) setProgress("Processing video…",Math.max(2,progress*100),"Encoding the selected section in your browser.");
+    });
+    ffmpeg.on("log",({message})=>{ if (/error/i.test(message)) console.warn("FFmpeg:",message); });
+  }
+  setProgress("Loading video engine…",2,"Downloading FFmpeg WebAssembly. This is needed only once per page session.");
+  const base="https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
+  const coreURL=await toBlobURL(base+"/ffmpeg-core.js","text/javascript");
+  const wasmURL=await toBlobURL(base+"/ffmpeg-core.wasm","application/wasm");
+  await ffmpeg.load({coreURL,wasmURL});
+  ffmpegReady=true;
+}
+function safeBaseName(name) {return name.replace(/\.mp4$/i,"").replace(/[^a-z0-9_-]+/gi,"-").replace(/^-+|-+$/g,"")||"video";}
+async function processClips(clips) {
+  if (!sourceFile || !clips.length || busy) return;
+  busy=true; els.split.disabled=true; els.add.disabled=true;
+  els.video.pause(); els.results.classList.add("hidden"); els.resultItems.innerHTML="";
+  try {
+    await initFFmpeg();
+    const inputName="source.mp4";
+    await ffmpeg.writeFile(inputName,new Uint8Array(await sourceFile.arrayBuffer()));
+    const baseName=safeBaseName(sourceFile.name);
+    for (let i=0;i<clips.length;i++) {
+      const clip=clips[i], outputName="clip-"+(i+1)+".mp4";
+      const seconds=clip.end-clip.start;
+      const mode=document.querySelector('input[name="cut-mode"]:checked').value;
+      setProgress("Creating clip "+(i+1)+" of "+clips.length,0,"Cutting "+timeText(clip.start)+" to "+timeText(clip.end)+".");
+      let args;
+      if (mode==="fast") {
+        args=["-ss",String(clip.start),"-i",inputName,"-t",String(seconds),"-map","0","-c","copy","-avoid_negative_ts","make_zero",outputName];
+      } else {
+        args=["-i",inputName,"-ss",String(clip.start),"-t",String(seconds),"-map","0:v:0","-map","0:a?","-c:v","libx264","-preset","ultrafast","-crf","20","-c:a","aac","-b:a","192k","-movflags","+faststart",outputName];
+      }
+      const exitCode=await ffmpeg.exec(args);
+      if (exitCode!==0) throw new Error("FFmpeg could not create clip "+(i+1)+". Try Fast cut or another MP4 file.");
+      const data=await ffmpeg.readFile(outputName);
+      const blob=new Blob([data.buffer],{type:"video/mp4"});
+      const url=URL.createObjectURL(blob);
+      const filename=baseName+"-clip-"+String(i+1).padStart(2,"0")+".mp4";
+      addResult(filename,url,blob.size,clip);
+      await ffmpeg.deleteFile(outputName);
+      setProgress("Created clip "+(i+1)+" of "+clips.length,(i+1)/clips.length*100,"You can download each clip below.");
+    }
+    await ffmpeg.deleteFile(inputName);
+    els.results.classList.remove("hidden");
+    els.results.scrollIntoView({behavior:"smooth",block:"nearest"});
+    showToast(clips.length+" clip"+(clips.length===1?"":"s")+" created successfully.");
+    queuedClips=[]; renderQueue();
+  } catch(error) {
+    console.error(error);
+    setProgress("Could not finish",0,error.message||"An unexpected error occurred.");
+    showToast("Video processing failed. See the message below.");
+  } finally {
+    busy=false; els.split.disabled=false; els.add.disabled=false;
+  }
+}
+function addResult(filename,url,size,clip) {
+  const row=document.createElement("div");row.className="result-item";
+  const info=document.createElement("div");
+  const title=document.createElement("strong");title.textContent=filename;
+  const meta=document.createElement("small");meta.textContent=(size/1024/1024).toFixed(2)+" MB · "+timeText(clip.end-clip.start);
+  info.append(title,meta);
+  const link=document.createElement("a");link.href=url;link.download=filename;link.textContent="Download ↓";
+  row.append(info,link);els.resultItems.append(row);
+}
+els.split.addEventListener("click",()=>{
+  try {const clips=queuedClips.length?queuedClips.slice():[currentClip()];processClips(clips);}
+  catch(error){els.error.textContent=error.message;}
+});
+window.addEventListener("beforeunload",()=>{
+  if (els.video.src.startsWith("blob:")) URL.revokeObjectURL(els.video.src);
+});
