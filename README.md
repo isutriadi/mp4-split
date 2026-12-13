@@ -1,12 +1,31 @@
 # MP4 Splitter
 
-A browser-based MP4 trimming tool. The application is maintained in the [`app`](https://github.com/isutriadi/mp4-split/tree/app) branch and is intended for deployment with GitHub Pages.
+A static, browser-based MP4 trimming tool for GitHub Pages. Video files are processed locally in the browser using FFmpeg WebAssembly; they are not uploaded to a server.
 
-## Application
+## Features
 
-- Source: [`app`](https://github.com/isutriadi/mp4-split/tree/app)
-- Hosting: GitHub Pages (static site)
-- Video processing: FFmpeg.wasm in the browser; video files are not uploaded to a server.
+- Open an MP4 file or drag and drop it into the page.
+- Preview, play/pause, seek, and step through the video frame by frame.
+- Set clip start/end using timeline handles, manual timestamps, or the current playhead.
+- Queue multiple clips and export them individually.
+- Choose **Precise cut** (re-encode) or **Fast cut** (stream copy; may align to keyframes).
+
+## Run / deploy
+
+Publish the `app` branch (root folder) with GitHub Pages. This is a static site and requires no application backend. The FFmpeg WebAssembly engine is loaded from jsDelivr on first use, so an internet connection is required to load the processing engine.
+
+## Browser notes
+
+- Processing happens on the user's device. Large files need sufficient available memory and CPU.
+- Precise mode uses H.264 video and AAC audio encoding.
+- Fast mode copies the original streams and may not cut at the exact requested frame because of keyframe boundaries.
+- Keep this tab open until processing and downloads are complete.
+
+## Project structure
+
+- `index.html` — application shell
+- `assets/css/style.css` — interface styles
+- `assets/js/app.js` — player, timeline, and FFmpeg processing
 
 ## License
 
