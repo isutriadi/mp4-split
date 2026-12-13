@@ -153,6 +153,28 @@ $("forward-frame-btn").addEventListener("click",()=>{els.video.pause();els.video
 document.addEventListener("keydown",e=>{
   if (e.code==="Space" && !["INPUT","TEXTAREA","BUTTON"].includes(document.activeElement.tagName) && !els.editor.classList.contains("hidden")) {e.preventDefault();els.play.click();}
 });
+// Click or drag anywhere on the timeline to seek the preview playhead.
+let timelineSeeking=false;
+function seekFromTimeline(event) {
+  if (!duration) return;
+  const rect=$("timeline").getBoundingClientRect();
+  if (!rect.width) return;
+  const ratio=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
+  const time=ratio*duration;
+  els.video.currentTime=time;
+  setPlayhead(time);
+}
+$("timeline").addEventListener("pointerdown",event=>{
+  if (event.target.closest(".range-handle")) return;
+  timelineSeeking=true;
+  $("timeline").setPointerCapture?.(event.pointerId);
+  seekFromTimeline(event);
+});
+$("timeline").addEventListener("pointermove",event=>{
+  if (timelineSeeking) seekFromTimeline(event);
+});
+["pointerup","pointercancel","lostpointercapture"].forEach(type=>$("timeline").addEventListener(type,()=>{timelineSeeking=false;}));
+
 els.startRange.addEventListener("input",()=>updateSelection("ranges"));
 els.endRange.addEventListener("input",()=>updateSelection("ranges"));
 [els.startTime,els.endTime].forEach(input=>input.addEventListener("change",()=>updateSelection()));
