@@ -11,3 +11,5 @@
 .time-field input,.time-readout,.clip-duration strong{font-size:14px}
 .button,.text-button,.mode-option em,.time-field button{font-size:14px}
 @media(max-width:650px){.player-controls{gap:6px;flex-wrap:wrap;height:auto;min-height:58px;padding:9px 0}.play-scope{order:5;width:100%;margin:3px 0 0}.scope-button{flex:1}.keyboard-hint{display:none}}
+
+footer a{color:var(--accent);text-decoration:none;font-weight:600}footer a:hover{text-decoration:underline}
