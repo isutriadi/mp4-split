@@ -23,16 +23,23 @@ jobs:
       - name: Download pinned FFmpeg core package
         run: |
           npm pack @ffmpeg/core@0.12.6 --pack-destination /tmp
-          mkdir -p /tmp/ffmpeg-package
+          npm pack @ffmpeg/ffmpeg@0.12.10 --pack-destination /tmp
+          mkdir -p /tmp/ffmpeg-package /tmp/ffmpeg-wrapper
           tar -xzf /tmp/ffmpeg-core-0.12.6.tgz -C /tmp/ffmpeg-package
+          tar -xzf /tmp/ffmpeg-ffmpeg-0.12.10.tgz -C /tmp/ffmpeg-wrapper
 
       - name: Copy browser runtime into the site
         run: |
           mkdir -p assets/vendor/ffmpeg-core
           cp /tmp/ffmpeg-package/package/dist/umd/ffmpeg-core.js assets/vendor/ffmpeg-core/
           cp /tmp/ffmpeg-package/package/dist/umd/ffmpeg-core.wasm assets/vendor/ffmpeg-core/
+          mkdir -p assets/vendor/ffmpeg/esm
+          cp -a /tmp/ffmpeg-wrapper/package/dist/esm/. assets/vendor/ffmpeg/esm/
           if [ -f /tmp/ffmpeg-package/package/LICENSE ]; then
             cp /tmp/ffmpeg-package/package/LICENSE assets/vendor/ffmpeg-core/LICENSE
+          fi
+          if [ -f /tmp/ffmpeg-wrapper/package/LICENSE ]; then
+            cp /tmp/ffmpeg-wrapper/package/LICENSE assets/vendor/ffmpeg/LICENSE
           fi
 
       - name: Commit vendored runtime
