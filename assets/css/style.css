@@ -29,3 +29,6 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}footer a:hover
 .replace-drop-overlay strong{font:600 clamp(18px,3vw,24px) var(--display);color:var(--accent)}
 .replace-drop-overlay span{font-size:14px;color:var(--text)}
 .editor.dragover .replace-drop-overlay{display:flex}
+
+/* Mobile header: keep the privacy note on its own row */
+@media(max-width:650px){.topbar{height:auto;min-height:64px;padding:11px 0 9px;flex-wrap:wrap;row-gap:7px;align-items:center}.brand{flex:0 0 auto}.language-switch{margin-left:auto}.privacy-note{flex:0 0 100%;width:100%;white-space:normal;justify-content:flex-start;font-size:12px!important;line-height:1.35;padding:0 0 2px}}
