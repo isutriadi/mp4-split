@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Trim and split MP4 videos locally in your browser. No upload required.">
+  <title>MP4 Splitter — Cut videos in your browser</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261213161000">
+  <script type="module" src="assets/js/app.js?v=20261213161000"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="MP4 Splitter home">
+        <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><path d="m10 8 6 4-6 4z"/></svg></span>
+        <span>mp4<span class="brand-light">splitter</span></span>
+      </a>
+      <div class="privacy-note"><span class="privacy-dot"></span> Your files stay on your device</div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div class="eyebrow">SIMPLE VIDEO EDITING</div>
+        <h1>Cut the moments<br><span>that matter.</span></h1>
+        <p>Trim MP4 videos with precision. Choose your start and end points, then export your clips — right in your browser.</p>
+      </section>
+
+      <section class="workspace" aria-label="Video splitter workspace">
+        <div id="dropzone" class="dropzone">
+          <input id="file-input" type="file" accept="video/mp4,.mp4" hidden>
+          <div class="upload-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></div>
+          <h2>Drop your MP4 here</h2>
+          <p>or <button id="browse-btn" class="text-button" type="button">browse files</button> from your device</p>
+          <span class="file-hint">MP4 video · Processed locally · No upload</span>
+        </div>
+
+        <div id="editor" class="editor hidden">
+          <div class="file-bar">
+            <div class="file-details">
+              <span class="file-icon"><svg viewBox="0 0 24 24"><path d="M5 3.75h9l5 5v11.5H5z"/><path d="M14 3.75v5h5M8 14h8M8 17h5"/></svg></span>
+              <div><strong id="file-name">video.mp4</strong><small id="file-meta">Loading video details…</small></div>
+            </div>
+            <button id="change-file-btn" class="button button-quiet button-small" type="button">Change video</button>
+          </div>
+
+          <div class="preview-wrap">
+            <video id="video" playsinline preload="metadata"></video>
+            <div id="video-placeholder" class="video-placeholder"><span class="placeholder-play">▶</span><span>Video preview</span></div>
+          </div>
+          <div class="player-controls">
+            <button id="play-btn" class="icon-button play-button" type="button" aria-label="Play video">▶</button>
+            <button id="back-frame-btn" class="icon-button" type="button" aria-label="Back one frame">−1f</button>
+            <button id="forward-frame-btn" class="icon-button" type="button" aria-label="Forward one frame">+1f</button>
+            <span id="current-time" class="time-readout">00:00.000</span>
+            <span class="time-divider">/</span>
+            <span id="duration-time" class="time-readout muted">00:00.000</span>
+            <span class="control-spacer"></span>
+            <span class="keyboard-hint">Space to play</span>
+          </div>
+
+          <div class="timeline-section">
+            <div class="section-heading"><div><span class="step-number">01</span><strong>Choose your clip</strong></div><span class="subtle-label">Drag the handles or enter a time</span></div>
+            <div class="timeline" id="timeline">
+              <div class="timeline-track"></div>
+              <div id="selection-band" class="selection-band"></div>
+              <input id="start-range" class="range-handle range-start" type="range" min="0" max="1000" value="0" aria-label="Clip start">
+              <input id="end-range" class="range-handle range-end" type="range" min="0" max="1000" value="1000" aria-label="Clip end">
+              <div id="playhead" class="playhead"></div>
+            </div>
+            <div class="time-fields">
+              <label class="time-field"><span>START TIME</span><div><input id="start-time" type="text" inputmode="decimal" value="00:00.000" aria-label="Start time"><button id="mark-start" type="button" title="Use current playhead">Set</button></div></label>
+              <span class="range-arrow">→</span>
+              <label class="time-field"><span>END TIME</span><div><input id="end-time" type="text" inputmode="decimal" value="00:00.000" aria-label="End time"><button id="mark-end" type="button" title="Use current playhead">Set</button></div></label>
+              <div class="clip-duration"><span>CLIP LENGTH</span><strong id="clip-length">00:00.000</strong></div>
+            </div>
+            <p id="time-error" class="inline-error" role="alert"></p>
+          </div>
+
+          <div class="export-section">
+            <div class="section-heading"><div><span class="step-number">02</span><strong>Export settings</strong></div></div>
+            <div class="export-options">
+              <label class="mode-option"><input type="radio" name="cut-mode" value="accurate" checked><span class="radio-mark"></span><span><strong>Precise cut</strong><small>Re-encode for frame-accurate trimming. Slower, consistent results.</small></span><em>Recommended</em></label>
+              <label class="mode-option"><input type="radio" name="cut-mode" value="fast"><span class="radio-mark"></span><span><strong>Fast cut</strong><small>Copy existing streams without re-encoding. Very fast; may snap to a nearby keyframe.</small></span></label>
+            </div>
+            <div class="action-row">
+              <button id="add-clip-btn" class="button button-secondary" type="button">＋ Add to clip list</button>
+              <button id="split-btn" class="button button-primary" type="button"><span>Split video</span><span class="button-arrow">→</span></button>
+            </div>
+            <div id="progress-wrap" class="progress-wrap hidden">
+              <div class="progress-top"><strong id="progress-label">Preparing FFmpeg…</strong><span id="progress-percent">0%</span></div>
+              <div class="progress-track"><div id="progress-bar" class="progress-bar"></div></div>
+              <p id="progress-detail" class="progress-detail">The first run may take a moment to load the video engine.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="clip-queue" class="queue-section hidden">
+        <div class="section-heading"><div><span class="step-number">03</span><strong>Clip list</strong></div><button id="clear-queue-btn" class="text-button" type="button">Clear list</button></div>
+        <div id="queue-items" class="queue-items"></div>
+      </section>
+
+      <section id="results" class="results-section hidden">
+        <div class="section-heading"><div><span class="success-mark">✓</span><strong>Your clips are ready</strong></div></div>
+        <div id="result-items" class="result-items"></div>
+      </section>
+
+      <section class="how-it-works">
+        <div><span class="eyebrow">PRIVATE BY DESIGN</span><h2>Your video never<br>leaves your device.</h2></div>
+        <p>MP4 Splitter uses FFmpeg WebAssembly to process video locally in your browser. Your files are never uploaded to a server. For large videos, make sure your browser has enough available memory.</p>
+      </section>
+    </main>
+    <footer><span>MP4 Splitter</span><span>Made for quick, private video cuts.</span></footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
