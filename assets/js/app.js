@@ -1,7 +1,8 @@
 const ASSET_VERSION = new URL(import.meta.url).searchParams.get("v") || "dev";
 const buildVersionElement = document.getElementById("build-version");
 if (buildVersionElement) buildVersionElement.textContent = `Build ${ASSET_VERSION}`;
-const { FFmpeg } = await import(`https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js?v=${ASSET_VERSION}`);
+const ffmpegModuleURL = new URL("../vendor/ffmpeg/esm/index.js?v="+ASSET_VERSION, import.meta.url).href;
+const { FFmpeg } = await import(ffmpegModuleURL);
 const $ = (id) => document.getElementById(id);
 const els = {
   fileInput:$("file-input"), dropzone:$("dropzone"), editor:$("editor"), video:$("video"),
@@ -244,7 +245,7 @@ async function initFFmpeg() {
   let timeoutId;
   try {
     await Promise.race([
-      ffmpeg.load({coreURL,wasmURL}),
+      ffmpeg.load({coreURL,wasmURL,classWorkerURL:new URL("../vendor/ffmpeg/esm/worker.js?v="+ASSET_VERSION,import.meta.url).href}),
       new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error("FFmpeg initialization timed out after 90 seconds. Reload the page and try again. If it repeats, check the browser console for worker or WebAssembly errors.")),90000);})
     ]);
   } finally {
