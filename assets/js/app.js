@@ -236,16 +236,18 @@ async function initFFmpeg() {
   }
   const coreURL=new URL("../vendor/ffmpeg-core/ffmpeg-core.js?v="+ASSET_VERSION,import.meta.url).href;
   const wasmURL=new URL("../vendor/ffmpeg-core/ffmpeg-core.wasm?v="+ASSET_VERSION,import.meta.url).href;
-  setProgress("Preparing FFmpeg engine…",2,"Build "+ASSET_VERSION+" · FFmpeg Core 0.12.6 · Checking the JavaScript and WebAssembly files.");
-  const [coreSize,wasmSize]=await Promise.all([
+  const workerURL=new URL("../vendor/ffmpeg/esm/worker.js?v="+ASSET_VERSION,import.meta.url).href;
+  setProgress("Preparing FFmpeg engine…",2,"Build "+ASSET_VERSION+" · FFmpeg Core 0.12.6 · Checking the core, WebAssembly, and worker files.");
+  const [coreSize,wasmSize,workerSize]=await Promise.all([
     checkFFmpegAsset(coreURL,"FFmpeg Core JavaScript"),
-    checkFFmpegAsset(wasmURL,"FFmpeg WebAssembly")
+    checkFFmpegAsset(wasmURL,"FFmpeg WebAssembly"),
+    checkFFmpegAsset(workerURL,"FFmpeg browser worker")
   ]);
-  setProgress("Initializing FFmpeg WebAssembly…",12,"Build "+ASSET_VERSION+" · Assets found ("+(coreSize?Math.ceil(coreSize/1024)+" KB":"JS")+", "+(wasmSize?(wasmSize/1024/1024).toFixed(1)+" MB":"WASM")+"). Starting the browser worker.");
+  setProgress("Initializing FFmpeg WebAssembly…",12,"Build "+ASSET_VERSION+" · Core "+(coreSize?Math.ceil(coreSize/1024)+" KB":"found")+", WASM "+(wasmSize?(wasmSize/1024/1024).toFixed(1)+" MB":"found")+", worker "+(workerSize?Math.ceil(workerSize/1024)+" KB":"found")+". Starting the browser worker.");
   let timeoutId;
   try {
     await Promise.race([
-      ffmpeg.load({coreURL,wasmURL,classWorkerURL:new URL("../vendor/ffmpeg/esm/worker.js?v="+ASSET_VERSION,import.meta.url).href}),
+      ffmpeg.load({coreURL,wasmURL,classWorkerURL:workerURL}),
       new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error("FFmpeg initialization timed out after 90 seconds. Reload the page and try again. If it repeats, check the browser console for worker or WebAssembly errors.")),90000);})
     ]);
   } finally {
