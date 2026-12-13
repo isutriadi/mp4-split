@@ -212,19 +212,44 @@ function setProgress(label,percent,detail="") {
   els.progressBar.style.width=Math.max(0,Math.min(100,percent))+"%";
   els.progressDetail.textContent=detail;
 }
+async function checkFFmpegAsset(url,label) {
+  setProgress("Checking "+label+"…",5,"Build "+ASSET_VERSION+" · Checking the versioned file hosted on this site.");
+  let response;
+  try {
+    response=await fetch(url,{method:"HEAD",cache:"no-store"});
+  } catch(error) {
+    throw new Error("Cannot reach "+label+". Check your internet connection or whether GitHub Pages has finished deploying build "+ASSET_VERSION+".");
+  }
+  if (!response.ok) throw new Error(label+" returned HTTP "+response.status+". Check the deployed file path and GitHub Pages deployment.");
+  const size=Number(response.headers.get("content-length")||0);
+  return size;
+}
 async function initFFmpeg() {
   if (ffmpegReady) return;
   if (!ffmpeg) {
     ffmpeg=new FFmpeg();
     ffmpeg.on("progress",({progress})=>{
-      if (busy) setProgress("Processing video…",Math.max(2,progress*100),"Encoding the selected section in your browser.");
+      if (busy && ffmpegReady) setProgress("Processing video…",Math.max(2,progress*100),"Encoding the selected section in your browser.");
     });
     ffmpeg.on("log",({message})=>{ if (/error/i.test(message)) console.warn("FFmpeg:",message); });
   }
-  setProgress("Loading video engine…",2,"Loading the FFmpeg WebAssembly engine from this site's own files. The first load may take a moment; the browser can cache it for later use.");
   const coreURL=new URL("../vendor/ffmpeg-core/ffmpeg-core.js?v="+ASSET_VERSION,import.meta.url).href;
   const wasmURL=new URL("../vendor/ffmpeg-core/ffmpeg-core.wasm?v="+ASSET_VERSION,import.meta.url).href;
-  await ffmpeg.load({coreURL,wasmURL});
+  setProgress("Preparing FFmpeg engine…",2,"Build "+ASSET_VERSION+" · FFmpeg Core 0.12.6 · Checking the JavaScript and WebAssembly files.");
+  const [coreSize,wasmSize]=await Promise.all([
+    checkFFmpegAsset(coreURL,"FFmpeg Core JavaScript"),
+    checkFFmpegAsset(wasmURL,"FFmpeg WebAssembly")
+  ]);
+  setProgress("Initializing FFmpeg WebAssembly…",12,"Build "+ASSET_VERSION+" · Assets found ("+(coreSize?Math.ceil(coreSize/1024)+" KB":"JS")+", "+(wasmSize?(wasmSize/1024/1024).toFixed(1)+" MB":"WASM")+"). Starting the browser worker.");
+  let timeoutId;
+  try {
+    await Promise.race([
+      ffmpeg.load({coreURL,wasmURL}),
+      new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error("FFmpeg initialization timed out after 90 seconds. Reload the page and try again. If it repeats, check the browser console for worker or WebAssembly errors.")),90000);})
+    ]);
+  } finally {
+    clearTimeout(timeoutId);
+  }
   ffmpegReady=true;
 }
 function safeBaseName(name) {return name.replace(/\.mp4$/i,"").replace(/[^a-z0-9_-]+/gi,"-").replace(/^-+|-+$/g,"")||"video";}
