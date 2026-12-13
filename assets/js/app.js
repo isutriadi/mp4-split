@@ -89,7 +89,15 @@ function loadVideo(file) {
 els.video.addEventListener("loadedmetadata",()=>{
   duration=els.video.duration;
   if (!Number.isFinite(duration)) { showToast("Could not read this video's duration."); return; }
-  const orientation=els.video.videoHeight>els.video.videoWidth?"Portrait":els.video.videoWidth>els.video.videoHeight?"Landscape":"Square";
+  const isPortrait=els.video.videoHeight>els.video.videoWidth;
+  const orientation=isPortrait?"Portrait":els.video.videoWidth>els.video.videoHeight?"Landscape":"Square";
+  // Explicitly size the preview from the decoded video dimensions. Portrait videos
+  // use the preview height as their constraint, so they cannot stretch across the canvas.
+  els.video.style.width=isPortrait?"auto":"100%";
+  els.video.style.height="100%";
+  els.video.style.maxWidth="100%";
+  els.video.style.maxHeight="100%";
+  els.video.style.objectFit="contain";
   els.fileMeta.textContent=(sourceFile.size/1024/1024).toFixed(1)+" MB · "+orientation+" · "+els.video.videoWidth+"×"+els.video.videoHeight+" · "+timeText(duration);
   els.duration.textContent=timeText(duration);
   els.endTime.value=timeText(duration);
