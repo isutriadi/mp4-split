@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#290044">
   <meta name="description" content="Trim and split MP4 videos locally in your browser. No upload required.">
-  <title>MP4 Splitter — Cut videos in your browser</title>
+  <title>MP4 Cutter — Cut videos in your browser</title>
+  <link rel="canonical" href="https://mp4cutter.sutriadi.com/">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Alegreya+Sans:wght@500;600;700&display=swap" rel="stylesheet">
@@ -15,9 +16,9 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="MP4 Splitter home">
+      <a class="brand" href="./" aria-label="MP4 Cutter home">
         <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><path d="m10 8 6 4-6 4z"/></svg></span>
-        <span>mp4<span class="brand-light">splitter</span></span>
+        <span>mp4<span class="brand-light">cutter</span></span>
       </a>
       <div class="privacy-note"><span class="privacy-dot"></span> Your files stay on your device</div>
     </header>
@@ -29,7 +30,7 @@
         <p>Trim MP4 videos with precision. Choose your start and end points, then export your clips — right in your browser.</p>
       </section>
 
-      <section class="workspace" aria-label="Video splitter workspace">
+      <section class="workspace" aria-label="MP4 Cutter workspace">
         <div id="dropzone" class="dropzone">
           <input id="file-input" type="file" accept="video/mp4,.mp4" hidden>
           <div class="upload-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></div>
@@ -111,10 +112,10 @@
 
       <section class="how-it-works">
         <div><span class="eyebrow">PRIVATE BY DESIGN</span><h2>Your video never<br>leaves your device.</h2></div>
-        <p>MP4 Splitter uses FFmpeg WebAssembly to process video locally in your browser. Your files are never uploaded to a server. For large videos, make sure your browser has enough available memory.</p>
+        <p>MP4 Cutter uses FFmpeg WebAssembly to process video locally in your browser. Your files are never uploaded to a server. For large videos, make sure your browser has enough available memory.</p>
       </section>
     </main>
-    <footer><span>MP4 Splitter</span><span>Made for quick, private video cuts.</span></footer>
+    <footer><span>MP4 Cutter</span><span>Made for quick, private video cuts · <a href="https://sutriadi.com" target="_blank" rel="noopener noreferrer">sutriadi.com</a></span></footer>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
