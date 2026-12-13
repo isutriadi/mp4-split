@@ -1,6 +1,7 @@
-import { FFmpeg } from "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js";
-import { toBlobURL } from "https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js";
+import { FFmpeg } from "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js?v=20261213183000";
+import { toBlobURL } from "https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js?v=20261213183000";
 
+const ASSET_VERSION = "20261213183000";
 const $ = (id) => document.getElementById(id);
 const els = {
   fileInput:$("file-input"), dropzone:$("dropzone"), editor:$("editor"), video:$("video"),
@@ -184,8 +185,8 @@ async function initFFmpeg() {
   }
   setProgress("Loading video engine…",2,"Downloading FFmpeg WebAssembly. This is needed only once per page session.");
   const base="https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
-  const coreURL=await toBlobURL(base+"/ffmpeg-core.js","text/javascript");
-  const wasmURL=await toBlobURL(base+"/ffmpeg-core.wasm","application/wasm");
+  const coreURL=await toBlobURL(base+"/ffmpeg-core.js?v="+ASSET_VERSION,"text/javascript");
+  const wasmURL=await toBlobURL(base+"/ffmpeg-core.wasm?v="+ASSET_VERSION,"application/wasm");
   await ffmpeg.load({coreURL,wasmURL});
   ffmpegReady=true;
 }
